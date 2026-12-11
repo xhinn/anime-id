@@ -27,6 +27,10 @@ junit = "4.13.2"
 googleServices = "4.6.0"
 firebaseCrashlyticsPlugin = "3.0.8"
 firebaseCrashlytics = "21.1.0"
+# libass-android (peerless2012): rangkaian 0.6.0-rc01 sejalan dengan
+# Media3 1.11.1 aplikasi ini dan API render-nya sudah mengenal ruang warna
+# video. Stabil terakhir 0.5.1 API-nya lebih lama (tanpa ruang warna).
+ass = "0.6.0-rc01"
 
 [libraries]
 activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
@@ -52,6 +56,7 @@ firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore
 work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics", version.ref = "firebaseCrashlytics" }
+ass-kt = { group = "io.github.peerless2012", name = "ass-kt", version.ref = "ass" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -60,3 +65,4 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebaseCrashlyticsPlugin" }
+

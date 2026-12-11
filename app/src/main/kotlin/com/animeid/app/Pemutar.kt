@@ -803,7 +803,8 @@ fun PemutarExo(
             onRelease = { it.player = null },
             modifier = Modifier.fillMaxSize(),
         )
-        LapisanSub(exo, Modifier.matchParentSize())
+        // ASS fansub bila berkasnya ada di folder episode, VTT bila tidak.
+        LapisanSubPenuh(exo, jalurEp, Modifier.matchParentSize())
         // Lapisan ketuk: ketuk tunggal = tampil/sembunyi kontrol, ketuk dua kali di
         // kiri/kanan = mundur/maju 10 dtk (menumpuk), ketuk dua kali di tengah = putar/jeda.
         // Deteksi ganda dibuat manual (bukan onDoubleTap) agar ketuk tunggal tidak tertunda.
@@ -1177,4 +1178,5 @@ fun PemutarExo(
         }
     }
 }
+
 

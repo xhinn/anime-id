@@ -32,6 +32,12 @@ android {
         // jadi tiap build punya nomor versi unik. Build lokal (tanpa env) = 1.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "1.0.0"
+        // Pustaka native libass (sub ASS fansub) hanya untuk arsitektur HP
+        // nyata: arm64-v8a + armeabi-v7a. Tanpa batas ini APK ikut membawa
+        // x86/x86_64 (emulator) dan membengkak belasan MB.
+        ndk {
+            abiFilters += setOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     buildTypes {
@@ -87,5 +93,8 @@ dependencies {
     implementation(libs.firebase.crashlytics)
     implementation(libs.media3.datasource.okhttp)
     implementation(libs.work.runtime.ktx)
+    // Renderer sub ASS fansub (libass): typesetting, karaoke, warna, outline.
+    implementation(libs.ass.kt)
     testImplementation(libs.junit)
 }
+
