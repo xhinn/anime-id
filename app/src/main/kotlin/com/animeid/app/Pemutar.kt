@@ -255,9 +255,14 @@ internal fun PlayerView.terapkanGayaSub() {
                 android.graphics.Typeface.DEFAULT_BOLD,
             ),
         )
-        // gaya/ukuran bawaan berkas sub tidak dipakai: semua judul tampil sama
+        // gaya/ukuran bawaan berkas sub tidak dipakai: semua judul tampil sama.
+        // Ukuran + posisi diukur dari sub bakar judul lama (Journal with Witch
+        // 720p: tinggi huruf kapital 29px, garis dasar 8,1% dari tepi bawah):
+        // ukuran teks 5,6% tinggi layar, bantalan bawah 7,6%.
         setApplyEmbeddedStyles(false)
         setApplyEmbeddedFontSizes(false)
+        setFractionalTextSize(0.056f)
+        setBottomPaddingFraction(0.076f)
     }
 }
 
