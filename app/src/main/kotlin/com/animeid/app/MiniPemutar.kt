@@ -251,6 +251,7 @@ internal fun MiniIsi(
                     PlayerView(c).apply {
                         player = exo
                         useController = false
+                        terapkanGayaSub()
                         resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                     }
                 },
@@ -438,6 +439,7 @@ internal fun MiniIsi(
                     PlayerView(c).apply {
                         player = exo
                         useController = false
+                        terapkanGayaSub()
                         resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                     }
                 },
@@ -598,3 +600,4 @@ internal fun MiniIsi(
         }
     }
 }
+
