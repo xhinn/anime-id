@@ -258,6 +258,7 @@ internal fun MiniIsi(
                 onRelease = { it.player = null },
                 modifier = Modifier.fillMaxSize(),
             )
+            LapisanSub(exo, Modifier.matchParentSize())
             if (buffering) {
                 androidx.compose.material3.LoadingIndicator(
                     color = Zamrud,
@@ -446,6 +447,7 @@ internal fun MiniIsi(
                 onRelease = { it.player = null },
                 modifier = Modifier.fillMaxSize(),
             )
+            LapisanSub(exo, Modifier.matchParentSize())
             // scrim atas/bawah: hanya terlihat bersama kontrol
             Box(
                 Modifier.fillMaxSize().graphicsLayer { this.alpha = alfaKontrol }.background(
