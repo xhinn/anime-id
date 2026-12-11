@@ -1,4 +1,3 @@
-package com.animeid.app
 
 import android.content.Context
 import android.graphics.Canvas
@@ -189,7 +188,10 @@ private fun segarkanAss(
 // --- Mesin libass ---
 // Satu mesin per berkas ASS yang sedang tampil. Semua panggilan native
 // dikunci satu gembok: gambar berjalan di utas latar, pelepasan di utas utama.
-private class MesinAss(data: ByteArray) {
+private class MesinAss(
+    ctx: Context,
+    data: ByteArray,
+) {
     private val gembok = Any()
     private var ass: Ass? = null
     private var trek: AssTrack? = null
@@ -200,11 +202,32 @@ private class MesinAss(data: ByteArray) {
     init {
         val a = Ass()
         ass = a
+        val r = a.createRender()
+        render = r
+        // Font fansub tertanam: Springald (OFL) metriknya sama persis
+        // dengan Trebuchet MS gaya fansub Erai-raws/Crunchyroll
+        // (keputusan pengguna 2026-12-12 "Persiskan"). Trebuchet tidak
+        // ada di Android dan tidak bebas disematkan; tanpa pendaftaran
+        // ini libass jatuh ke font sistem asal. Urutan mengikuti
+        // ass-media: renderer dibuat, font didaftarkan, baru trek.
+        val sumber = ctx.applicationContext.resources
+        val fontFansub =
+            listOf(
+                "Springald-Bold.ttf" to R.raw.springald_bold,
+                "Springald-BoldItalic.ttf" to R.raw.springald_bold_italic,
+                "Springald-Regular.ttf" to R.raw.springald_regular,
+                "Springald-Italic.ttf" to R.raw.springald_italic,
+            )
+        for ((nama, id) in fontFansub) {
+            try {
+                sumber.openRawResource(id).use { a.addFont(nama, it.readBytes()) }
+            } catch (e: Exception) {
+                // Font gagal dimuat: libass memakai font sistem, sub tetap tampil.
+            }
+        }
         val t = a.createTrack()
         trek = t
         t.readBuffer(data)
-        val r = a.createRender()
-        render = r
         r.setTrack(t)
         // Cache glyph + bitmap libass: cukup untuk typesetting padat tanpa
         // memakan memori HP kecil (bawaan ass-media 10000 glyph / 128 MB).
@@ -339,6 +362,7 @@ private fun LapisanAss(
     modifier: Modifier,
     onGagal: () -> Unit,
 ) {
+    val ctx = LocalContext.current
     var mesin by remember(data) { mutableStateOf<MesinAss?>(null) }
     val pegangan = remember(data) { arrayOfNulls<MesinAss>(1) }
     var bingkai by remember(data) { mutableStateOf<AssFrame?>(null) }
@@ -355,7 +379,7 @@ private fun LapisanAss(
         val dibuat =
             withContext(Dispatchers.Default) {
                 try {
-                    MesinAss(data)
+                    MesinAss(ctx, data)
                 } catch (e: Throwable) {
                     null
                 }
