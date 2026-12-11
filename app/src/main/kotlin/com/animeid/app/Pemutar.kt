@@ -51,8 +51,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -61,9 +67,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -238,31 +244,80 @@ object PemanasanVideo {
     }
 }
 
-// Gaya sub softsub (VTT dari HLS) disetarakan dengan sub menempel judul lama:
-// putih tebal, outline hitam, tanpa kotak latar. Media3 mengabaikan blok STYLE
-// di berkas VTT, jadi gayanya wajib diatur di SubtitleView, bukan di berkas sub.
-// Judul lama sub-nya menempel di video, jadi pengaturan ini tidak mengubahnya.
+// Gaya sub softsub (VTT dari HLS) disetarakan dengan sub menempel judul lama.
+// Hasil ukur frame Journal with Witch 720p vs Saintess: huruf lama medium
+// (bukan bold kasar), outline hitam tipis 2-3px + bayangan lembut, ukuran
+// font +-5,6% tinggi video, garis dasar 8,1% dari tepi bawah. Outline bawaan
+// Media3 terlalu tebal dan memakan huruf, jadi sub digambar lapisan sendiri
+// (LapisanSub) dan SubtitleView bawaan disembunyikan.
 @UnstableApi
 internal fun PlayerView.terapkanGayaSub() {
-    subtitleView?.apply {
-        setStyle(
-            CaptionStyleCompat(
-                android.graphics.Color.WHITE,
-                android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT,
-                CaptionStyleCompat.EDGE_TYPE_OUTLINE,
-                android.graphics.Color.BLACK,
-                android.graphics.Typeface.DEFAULT_BOLD,
-            ),
-        )
-        // gaya/ukuran bawaan berkas sub tidak dipakai: semua judul tampil sama.
-        // Ukuran + posisi diukur dari sub bakar judul lama (Journal with Witch
-        // 720p: tinggi huruf kapital 29px, garis dasar 8,1% dari tepi bawah):
-        // ukuran teks 5,6% tinggi layar, bantalan bawah 7,6%.
-        setApplyEmbeddedStyles(false)
-        setApplyEmbeddedFontSizes(false)
-        setFractionalTextSize(0.056f)
-        setBottomPaddingFraction(0.076f)
+    subtitleView?.visibility = android.view.View.GONE
+}
+
+// Lapisan sub softsub: dengarkan cue ExoPlayer, gambar teks putih medium
+// dengan outline hitam tipis + bayangan lembut, sama seperti sub bakar lama.
+@Composable
+@UnstableApi
+internal fun LapisanSub(exo: ExoPlayer, modifier: Modifier = Modifier) {
+    var teks by remember(exo) { mutableStateOf("") }
+    DisposableEffect(exo) {
+        val pendengar =
+            object : Player.Listener {
+                override fun onCues(cueGroup: CueGroup) {
+                    teks =
+                        cueGroup.cues
+                            .mapNotNull { it.text?.toString()?.trim() }
+                            .filter { it.isNotEmpty() }
+                            .joinToString("\n")
+                }
+            }
+        exo.addListener(pendengar)
+        onDispose { exo.removeListener(pendengar) }
+    }
+    if (teks.isEmpty()) return
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val ukuran = with(LocalDensity.current) { (maxHeight * 0.058f).toSp() }
+        val gayaDasar =
+            TextStyle(
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Medium,
+                fontSize = ukuran,
+                lineHeight = ukuran * 1.18f,
+                textAlign = TextAlign.Center,
+            )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 28.dp)
+                .padding(bottom = maxHeight * 0.062f),
+            contentAlignment = Alignment.Center,
+        ) {
+            // lapisan outline hitam tipis di belakang
+            Text(
+                teks,
+                style =
+                    gayaDasar.copy(
+                        color = Color.Black,
+                        drawStyle = Stroke(width = ukuran.value * 0.14f),
+                    ),
+            )
+            // lapisan isi putih + bayangan lembut di depan
+            Text(
+                teks,
+                style =
+                    gayaDasar.copy(
+                        color = Color.White,
+                        shadow =
+                            Shadow(
+                                color = Color.Black.copy(alpha = 0.85f),
+                                offset = Offset(0f, ukuran.value * 0.045f),
+                                blurRadius = ukuran.value * 0.09f,
+                            ),
+                    ),
+            )
+        }
     }
 }
 
@@ -748,6 +803,7 @@ fun PemutarExo(
             onRelease = { it.player = null },
             modifier = Modifier.fillMaxSize(),
         )
+        LapisanSub(exo, Modifier.matchParentSize())
         // Lapisan ketuk: ketuk tunggal = tampil/sembunyi kontrol, ketuk dua kali di
         // kiri/kanan = mundur/maju 10 dtk (menumpuk), ketuk dua kali di tengah = putar/jeda.
         // Deteksi ganda dibuat manual (bukan onDoubleTap) agar ketuk tunggal tidak tertunda.
