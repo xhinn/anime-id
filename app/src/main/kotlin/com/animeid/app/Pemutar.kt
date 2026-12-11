@@ -63,6 +63,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -234,6 +235,29 @@ object PemanasanVideo {
             sudah.remove(url) // gagal: boleh dicoba lagi lain kali
             return false
         }
+    }
+}
+
+// Gaya sub softsub (VTT dari HLS) disetarakan dengan sub menempel judul lama:
+// putih tebal, outline hitam, tanpa kotak latar. Media3 mengabaikan blok STYLE
+// di berkas VTT, jadi gayanya wajib diatur di SubtitleView, bukan di berkas sub.
+// Judul lama sub-nya menempel di video, jadi pengaturan ini tidak mengubahnya.
+@UnstableApi
+internal fun PlayerView.terapkanGayaSub() {
+    subtitleView?.apply {
+        setStyle(
+            CaptionStyleCompat(
+                android.graphics.Color.WHITE,
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+                CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                android.graphics.Color.BLACK,
+                android.graphics.Typeface.DEFAULT_BOLD,
+            ),
+        )
+        // gaya/ukuran bawaan berkas sub tidak dipakai: semua judul tampil sama
+        setApplyEmbeddedStyles(false)
+        setApplyEmbeddedFontSizes(false)
     }
 }
 
@@ -711,6 +735,7 @@ fun PemutarExo(
                 PlayerView(c).apply {
                     player = exo
                     useController = false
+                    terapkanGayaSub()
                     resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             },
@@ -1091,3 +1116,4 @@ fun PemutarExo(
         }
     }
 }
+
